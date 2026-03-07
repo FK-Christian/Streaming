@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamLocal — Accès</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #06080a;
+    --surface:   #0c0f12;
+    --card:      #111518;
+    --border:    #1c2228;
+    --border-hi: #2a3540;
+    --amber:     #e8a300;
+    --amber-dim: rgba(232,163,0,.12);
+    --amber-glow:rgba(232,163,0,.04);
+    --red:       #d63031;
+    --text:      #d8dde4;
+    --muted:     #445060;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'Barlow Condensed', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* ── Scan lines ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent, transparent 3px,
+      rgba(0,0,0,.06) 3px, rgba(0,0,0,.06) 4px
+    );
+  }
+
+  /* ── Corner grid lines ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 48px 48px;
+    opacity: .18;
+  }
+
+  /* ── Ambient glow ── */
+  .glow-orb {
+    position: fixed;
+    width: 480px; height: 480px;
+    background: radial-gradient(circle, rgba(232,163,0,.05) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: breathe 5s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%,100% { opacity: .6; transform: translate(-50%,-50%) scale(1); }
+    50%      { opacity: 1;  transform: translate(-50%,-50%) scale(1.08); }
+  }
+
+  /* ── Card ── */
+  .card {
+    position: relative; z-index: 10;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top-color: var(--border-hi);
+    border-radius: 2px;
+    width: 100%; max-width: 360px;
+    padding: 40px 36px 36px;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,.02),
+      0 32px 64px rgba(0,0,0,.7),
+      0 0 60px var(--amber-glow);
+    animation: slideUp .4s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Top accent bar ── */
+  .card::before {
+    content: '';
+    position: absolute; top: -1px; left: 20px; right: 20px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--amber), transparent);
+  }
+
+  /* ── Corner markers ── */
+  .card::after {
+    content: '';
+    position: absolute;
+    top: 12px; left: 12px;
+    width: 12px; height: 12px;
+    border-top: 1px solid var(--amber);
+    border-left: 1px solid var(--amber);
+    opacity: .5;
+  }
+
+  .corner-br {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    width: 12px; height: 12px;
+    border-bottom: 1px solid var(--amber);
+    border-right: 1px solid var(--amber);
+    opacity: .5;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--amber-dim);
+    border: 1px solid rgba(232,163,0,.25);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--amber);
+    letter-spacing: .12em;
+    margin-bottom: 20px;
+  }
+  .status-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--amber);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .logo {
+    font-family: var(--sans);
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .logo em { color: var(--amber); font-style: normal; }
+
+  .tagline {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+
+  /* ── Form ── */
+  .field-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .pin-wrap {
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .pin-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 22px;
+    letter-spacing: .35em;
+    text-align: center;
+    padding: 14px 18px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    caret-color: var(--amber);
+  }
+  .pin-input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px rgba(232,163,0,.08), inset 0 0 12px rgba(232,163,0,.02);
+  }
+  .pin-input.error {
+    border-color: var(--red);
+    animation: shake .3s ease;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%,60% { transform: translateX(-6px); }
+    40%,80% { transform: translateX(6px); }
+  }
+
+  /* ── Button ── */
+  .btn {
+    width: 100%;
+    background: var(--amber);
+    color: #06080a;
+    border: none;
+    border-radius: 2px;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    padding: 13px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: opacity .12s, transform .1s, box-shadow .15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.12) 0%, transparent 100%);
+  }
+  .btn:hover  { opacity: .9; box-shadow: 0 0 20px rgba(232,163,0,.3); }
+  .btn:active { transform: scale(.98); }
+  .btn.loading::before {
+    content: '';
+    position: absolute; top: 50%; left: 50%;
+    width: 16px; height: 16px;
+    margin: -8px 0 0 -8px;
+    border: 2px solid rgba(0,0,0,.2);
+    border-top-color: #06080a;
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Error message ── */
+  .error-msg {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--red);
+    margin-top: 12px;
+    text-align: center;
+    min-height: 16px;
+    letter-spacing: .04em;
+    display: {% if error %}block{% else %}none{% endif %};
+  }
+
+  /* ── Footer ── */
+  .card-footer {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: .1em;
+  }
+  .tls-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: #3adb76;
+    letter-spacing: .1em;
+  }
+  .tls-badge svg { width: 10px; height: 10px; fill: #3adb76; }
+</style>
+</head>
+<body>
+<div class="glow-orb"></div>
+
+<div class="card">
+  <div class="corner-br"></div>
+
+  <div class="header">
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      LAN · EN LIGNE
+    </div>
+    <div class="logo">Stream<em>Local</em></div>
+    <p class="tagline">Accès restreint — Réseau local</p>
+  </div>
+
+  <label class="field-label" for="code">Code d'accès</label>
+  <div class="pin-wrap">
+    <input
+      class="pin-input {% if error %}error{% endif %}"
+      type="password"
+      id="code"
+      autocomplete="off"
+      autofocus
+      placeholder="••••"
+      maxlength="32"
+      onkeydown="if(event.key==='Enter') submitCode()"
+    >
+  </div>
+
+  <button class="btn" id="submitBtn" onclick="submitCode()">
+    Entrer ▶
+  </button>
+
+  <div class="error-msg" id="errorMsg">{% if error %}{{ error }}{% endif %}</div>
+
+  <div class="card-footer">
+    <span class="footer-tag">StreamLocal v2</span>
+    <span class="tls-badge">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+      </svg>
+      TLS 1.2+
+    </span>
+  </div>
+</div>
+
+<script>
+  function submitCode() {
+    const input = document.getElementById('code');
+    const btn   = document.getElementById('submitBtn');
+    const err   = document.getElementById('errorMsg');
+    const code  = input.value.trim();
+
+    if (!code) { input.focus(); return; }
+
+    btn.classList.add('loading');
+    btn.style.color = 'transparent';
+    btn.disabled = true;
+
+    fetch('/api/v1/auth', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ code }),
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.ok) {
+        window.location.href = '/';
+      } else {
+        input.classList.add('error');
+        input.value = '';
+        err.style.display = 'block';
+        err.textContent   = d.msg;
+        setTimeout(() => input.classList.remove('error'), 400);
+        input.focus();
+      }
+    })
+    .catch(() => {
+      err.style.display = 'block';
+      err.textContent   = 'Erreur réseau. Réessaie.';
+    })
+    .finally(() => {
+      btn.classList.remove('loading');
+      btn.style.color = '';
+      btn.disabled = false;
+    });
+  }
+</script>
+</body>
+</html>

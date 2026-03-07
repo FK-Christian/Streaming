@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ site_title }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #06080a;
+    --surface:   #0c0f12;
+    --card:      #111518;
+    --card2:     #141920;
+    --border:    #1c2228;
+    --border-hi: #2a3540;
+    --amber:     #e8a300;
+    --amber-dim: rgba(232,163,0,.1);
+    --amber-glow:rgba(232,163,0,.06);
+    --red:       #d63031;
+    --green:     #3adb76;
+    --text:      #d0d8e0;
+    --text-dim:  #8a9aaa;
+    --muted:     #3a4a58;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'Barlow Condensed', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Scanlines ── */
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,.05) 3px, rgba(0,0,0,.05) 4px);
+  }
+
+  /* ═══════════════════════════════
+     LAYOUT : sidebar + main
+  ═══════════════════════════════ */
+  .app {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ═══════════════════════════════
+     SIDEBAR
+  ═══════════════════════════════ */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Logo */
+  .logo-area {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .logo-eyebrow {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--amber);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--amber);
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+  .logo-title {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1;
+  }
+  .logo-title em { color: var(--amber); font-style: normal; }
+
+  /* Mode tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .mode-tab {
+    padding: 10px 0;
+    text-align: center;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: color .12s, border-color .12s, background .12s;
+    user-select: none;
+  }
+  .mode-tab:hover { color: var(--text-dim); }
+  .mode-tab.active { color: var(--amber); border-bottom-color: var(--amber); background: var(--amber-dim); }
+
+  /* Search */
+  .search-area {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .search {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color .12s;
+  }
+  .search:focus { border-color: var(--amber); }
+  .search::placeholder { color: var(--muted); }
+
+  /* File list */
+  .file-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .folder-header {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 10px 10px 4px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .folder-header:first-child { border-top: none; margin-top: 0; }
+
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 2px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .1s, border-color .1s;
+    margin-bottom: 1px;
+  }
+  .file-item:hover  { background: var(--card); border-color: var(--border); }
+  .file-item.active { background: var(--card2); border-color: var(--amber); }
+  .file-item.active .file-name { color: var(--amber); }
+
+  .file-num  { font-family: var(--mono); font-size: 9px; color: var(--muted); min-width: 18px; flex-shrink: 0; }
+  .file-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .file-ext  { font-family: var(--mono); font-size: 8px; background: var(--border); padding: 2px 5px; border-radius: 1px; color: var(--text-dim); flex-shrink: 0; }
+  .photo-thumb { width: 34px; height: 34px; object-fit: cover; border-radius: 1px; flex-shrink: 0; opacity: .65; transition: opacity .15s; }
+  .file-item:hover .photo-thumb, .file-item.active .photo-thumb { opacity: 1; }
+
+  /* Sidebar footer */
+  .sidebar-footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .server-info {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .server-info a { color: var(--amber); text-decoration: none; }
+
+  /* ═══════════════════════════════
+     MAIN AREA
+  ═══════════════════════════════ */
+  .main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .now-playing { min-width: 0; }
+  .now-playing-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .now-playing-name {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 480px;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 5px 10px;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .chip.active { color: var(--amber); border-color: rgba(232,163,0,.3); }
+  .chip .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--amber);
+    animation: blink 2s ease-in-out infinite;
+  }
+  .chip-tls { color: var(--green); border-color: rgba(58,219,118,.25); }
+  .chip-tls svg { width: 9px; height: 9px; fill: var(--green); }
+
+  .logout-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: border-color .12s, color .12s;
+    text-decoration: none;
+    display: flex; align-items: center;
+  }
+  .logout-btn:hover { color: var(--text); border-color: var(--border-hi); }
+
+  /* ── API Routes Badge ── */
+  .api-badge {
+    position: relative;
+    margin-right: 4px;
+  }
+  .api-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--amber);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .1em;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: border-color .12s;
+  }
+  .api-btn:hover { border-color: rgba(232,163,0,.4); }
+
+  .api-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: var(--card2);
+    border: 1px solid var(--border-hi);
+    border-radius: 2px;
+    min-width: 340px;
+    z-index: 200;
+    box-shadow: 0 16px 40px rgba(0,0,0,.7);
+    animation: fadeIn .12s ease;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+
+  .api-dropdown.open { display: block; }
+  .api-header {
+    padding: 10px 14px 8px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--amber);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .api-route {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+  .api-route:last-child { border-bottom: none; }
+  .method {
+    font-size: 9px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 1px;
+    min-width: 34px;
+    text-align: center;
+  }
+  .method.get  { background: rgba(58,219,118,.12); color: #3adb76; }
+  .method.post { background: rgba(232,163,0,.12);  color: var(--amber); }
+  .route-path  { color: var(--text-dim); flex: 1; }
+  .route-desc  { color: var(--muted); font-size: 9px; }
+
+  /* ═══════════════════════════════
+     PANELS
+  ═══════════════════════════════ */
+  .panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+  .panel.active { display: flex; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 20px;
+    gap: 12px;
+  }
+  .empty-icon { font-size: 48px; opacity: .15; }
+  .empty-title { font-size: 18px; font-weight: 700; color: var(--muted); }
+  .empty-sub   { font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.7; }
+
+  /* ── Video panel ── */
+  .player-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+  }
+  .player-wrap { width: 100%; max-width: 960px; }
+  video {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #000;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    display: block;
+    box-shadow: 0 0 60px rgba(0,0,0,.8), 0 0 30px var(--amber-glow);
+  }
+
+  /* ── Photo panel ── */
+  .photo-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+  }
+  .photo-stage {
+    width: 100%; max-width: 1100px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .photo-frame {
+    width: 100%;
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    min-height: 160px;
+    box-shadow: 0 0 60px rgba(0,0,0,.8), 0 0 30px var(--amber-glow);
+    cursor: zoom-in;
+  }
+  .photo-frame.zoomed { cursor: zoom-out; }
+  #photoImg {
+    width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    display: block;
+    transition: opacity .2s;
+  }
+  #photoImg.fading { opacity: 0; }
+
+  /* ── Meta bar ── */
+  .meta-bar {
+    padding: 10px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .meta-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 1px;
+    color: var(--text-dim);
+  }
+  .meta-tag strong { color: var(--text); }
+
+  /* ── Controls bar ── */
+  .controls {
+    padding: 10px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .ctrl-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background .1s, border-color .1s, color .1s;
+    white-space: nowrap;
+  }
+  .ctrl-btn:hover { background: var(--card2); border-color: var(--border-hi); color: var(--text); }
+  .ctrl-btn.active-btn { background: var(--amber-dim); border-color: rgba(232,163,0,.4); color: var(--amber); }
+
+  .ctrl-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+
+  .ctrl-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .ctrl-select {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 5px 8px;
+    outline: none;
+    cursor: pointer;
+  }
+  .ctrl-select:focus { border-color: var(--amber); }
+
+  .ctrl-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctrl-check input[type="checkbox"] {
+    width: 12px; height: 12px;
+    accent-color: var(--amber);
+    cursor: pointer;
+  }
+
+  .ctrl-pos {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: .06em;
+  }
+  .ctrl-pos strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══════════════════════════════
+       SIDEBAR
+  ══════════════════════════════ -->
+  <aside class="sidebar">
+
+    <div class="logo-area">
+      <div class="logo-eyebrow">LAN Stream · Actif</div>
+      <div class="logo-title">{{ site_title | replace('StreamLocal', 'Stream<em>Local</em>') | safe }}</div>
+    </div>
+
+    <div class="mode-tabs">
+      <div class="mode-tab active" id="tabVideos" onclick="switchMode('video')">▶ Vidéos</div>
+      <div class="mode-tab"        id="tabPhotos" onclick="switchMode('photo')">◻ Photos</div>
+    </div>
+
+    <div class="search-area">
+      <input class="search" type="text" id="search" placeholder="Rechercher…" oninput="filterFiles()">
+    </div>
+
+    <div class="file-list">
+      <!-- Videos -->
+      <div id="videoList">
+        {% set ns = namespace(prev_folder='') %}
+        {% for f, rel in files %}
+          {% set folder = rel.rsplit('/', 1)[0] if '/' in rel else '' %}
+          {% if folder != ns.prev_folder %}
+            {% set ns.prev_folder = folder %}
+            {% if folder %}
+              <div class="folder-header">📁 {{ folder }}</div>
+            {% endif %}
+          {% endif %}
+          <div class="file-item" data-index="{{ loop.index0 }}" data-name="{{ rel | lower }}" onclick="playIndex({{ loop.index0 }})">
+            <span class="file-num">{{ loop.index }}</span>
+            <span class="file-name">{{ f.stem }}</span>
+            <span class="file-ext">{{ f.suffix.lstrip('.') | upper }}</span>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <div class="empty-title">Aucune vidéo</div>
+            <div class="empty-sub">Dossier : {{ video_dir }}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Photos -->
+      <div id="photoList" style="display:none">
+        {% set ns2 = namespace(prev_folder='') %}
+        {% for p, rel in photos %}
+          {% set folder = rel.rsplit('/', 1)[0] if '/' in rel else '' %}
+          {% if folder != ns2.prev_folder %}
+            {% set ns2.prev_folder = folder %}
+            {% if folder %}
+              <div class="folder-header">📁 {{ folder }}</div>
+            {% endif %}
+          {% endif %}
+          <div class="file-item" data-index="{{ loop.index0 }}" data-name="{{ rel | lower }}" onclick="showPhoto({{ loop.index0 }})">
+            <img class="photo-thumb" src="/api/v1/stream/photo/{{ rel }}" alt="" loading="lazy">
+            <span class="file-name">{{ p.stem }}</span>
+            <span class="file-ext">{{ p.suffix.lstrip('.') | upper }}</span>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">🖼</div>
+            <div class="empty-title">Aucune photo</div>
+            <div class="empty-sub">Dossier : {{ video_dir }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="server-info">
+        <div>🌐 <a href="{{ protocol }}://localhost:{{ port }}" target="_blank">localhost:{{ port }}</a></div>
+        <div>📱 <a href="{{ protocol }}://{{ host }}:{{ port }}" target="_blank">{{ host }}:{{ port }}</a></div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ══════════════════════════════
+       MAIN
+  ══════════════════════════════ -->
+  <main class="main">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="now-playing">
+        <div class="now-playing-label" id="nowPlayingLabel">En attente</div>
+        <div class="now-playing-name" id="nowPlayingName">—</div>
+      </div>
+      <div class="topbar-right">
+
+        <!-- API routes dropdown -->
+        <div class="api-badge" id="apiBadge">
+          <button class="api-btn" onclick="toggleApiDropdown()">◈ API v1</button>
+          <div class="api-dropdown" id="apiDropdown">
+            <div class="api-header">◈ Routes API disponibles</div>
+            <div class="api-route"><span class="method post">POST</span><span class="route-path">/api/v1/auth</span><span class="route-desc">Authentification</span></div>
+            <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/logout</span><span class="route-desc">Déconnexion</span></div>
+            <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/files/videos</span><span class="route-desc">Catalogue vidéos (JSON)</span></div>
+            <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/files/photos</span><span class="route-desc">Catalogue photos (JSON)</span></div>
+            <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/stream/video/&lt;path&gt;</span><span class="route-desc">Stream vidéo (Range)</span></div>
+            <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/stream/photo/&lt;path&gt;</span><span class="route-desc">Servir image</span></div>
+            <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/info/video/&lt;path&gt;</span><span class="route-desc">Infos fichier</span></div>
+            <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/info/photo/&lt;path&gt;</span><span class="route-desc">Infos photo</span></div>
+          </div>
+        </div>
+
+        <div class="chip chip-tls">
+          <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+          TLS
+        </div>
+        <div class="chip active">
+          <span class="dot"></span>
+          LIVE
+        </div>
+        <a href="/api/v1/logout" class="logout-btn">⏏ Sortir</a>
+      </div>
+    </div>
+
+    <!-- ── Video panel ── -->
+    <div class="panel active" id="videoPanel">
+      <div class="player-area">
+        <div class="player-wrap">
+          <div id="videoEmpty" class="empty-state">
+            <div class="empty-icon">📺</div>
+            <div class="empty-title">Aucune vidéo sélectionnée</div>
+            <div class="empty-sub">Choisissez un fichier dans la liste<br>ou utilisez les touches ← →</div>
+          </div>
+          <video id="player" style="display:none" controls preload="metadata"></video>
+        </div>
+      </div>
+
+      <div class="meta-bar" id="videoMeta" style="display:none">
+        <div class="meta-tag" id="vMetaName">—</div>
+        <div class="meta-tag" id="vMetaType">—</div>
+        <div class="meta-tag" id="vMetaSize">—</div>
+      </div>
+
+      <div class="controls" id="videoControls" style="display:none">
+        <button class="ctrl-btn" onclick="playPrev()">◀ Préc</button>
+        <button class="ctrl-btn" onclick="playNext()">Suiv ▶</button>
+        <div class="ctrl-sep"></div>
+        <label class="ctrl-check">
+          <input type="checkbox" id="autoplayCheck" {% if autoplay == 'true' %}checked{% endif %}>
+          Auto-suivant
+        </label>
+        <div class="ctrl-pos" id="vPos"></div>
+      </div>
+    </div>
+
+    <!-- ── Photo panel ── -->
+    <div class="panel" id="photoPanel">
+      <div class="photo-area">
+        <div class="photo-stage">
+          <div id="photoEmpty" class="empty-state">
+            <div class="empty-icon">🖼</div>
+            <div class="empty-title">Aucune photo sélectionnée</div>
+            <div class="empty-sub">Choisissez une image dans la liste<br>ou utilisez les touches ← →</div>
+          </div>
+          <div id="photoViewer" style="display:none; width:100%">
+            <div class="photo-frame" id="photoFrame" onclick="toggleZoom()">
+              <img id="photoImg" alt="">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="meta-bar" id="photoMeta" style="display:none">
+        <div class="meta-tag" id="pMetaName">—</div>
+        <div class="meta-tag" id="pMetaType">—</div>
+        <div class="meta-tag" id="pMetaSize">—</div>
+      </div>
+
+      <div class="controls" id="photoControls" style="display:none">
+        <button class="ctrl-btn" onclick="photoPrev()">◀ Préc</button>
+        <button class="ctrl-btn" onclick="photoNext()">Suiv ▶</button>
+        <div class="ctrl-sep"></div>
+        <button class="ctrl-btn" id="slideshowBtn" onclick="toggleSlideshow()">▶ Diaporama</button>
+        <div class="ctrl-sep"></div>
+        <span class="ctrl-label">Vitesse</span>
+        <select class="ctrl-select" id="speedSelect" onchange="updateSlideshowSpeed()">
+          <option value="2000">2s</option>
+          <option value="4000">4s</option>
+          <option value="6000">6s</option>
+          <option value="10000">10s</option>
+        </select>
+        <label class="ctrl-check">
+          <input type="checkbox" id="photoAutoNext" {% if autoplay == 'true' %}checked{% endif %}>
+          Boucle
+        </label>
+        <div class="ctrl-pos" id="pPos"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  // ── Config depuis serveur ──────────────────────────────────────────────────
+  const DEFAULT_SLIDE_SPEED = {{ slide_speed }};
+  const DEFAULT_AUTOPLAY    = {{ autoplay }};
+
+  // ── API routes dropdown ────────────────────────────────────────────────────
+  function toggleApiDropdown() {
+    document.getElementById('apiDropdown').classList.toggle('open');
+  }
+  document.addEventListener('click', e => {
+    if (!document.getElementById('apiBadge').contains(e.target))
+      document.getElementById('apiDropdown').classList.remove('open');
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  MODE SWITCHING
+  // ══════════════════════════════════════════════════════════════════════════
+  let currentMode = 'video';
+
+  function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('tabVideos').classList.toggle('active', mode === 'video');
+    document.getElementById('tabPhotos').classList.toggle('active', mode === 'photo');
+    document.getElementById('videoList').style.display  = mode === 'video' ? '' : 'none';
+    document.getElementById('photoList').style.display  = mode === 'photo' ? '' : 'none';
+    document.getElementById('videoPanel').classList.toggle('active', mode === 'video');
+    document.getElementById('photoPanel').classList.toggle('active', mode === 'photo');
+    document.getElementById('search').value = '';
+    filterFiles();
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  VIDEO PLAYLIST
+  // ══════════════════════════════════════════════════════════════════════════
+  const ALL_VIDEOS = [
+    {% for f, rel in files %}"{{ rel }}"{% if not loop.last %},{% endif %}{% endfor %}
+  ];
+  let visibleVideos    = [...ALL_VIDEOS];
+  let currentVideoIdx  = -1;
+  const player         = document.getElementById('player');
+
+  function playIndex(idx) {
+    if (!visibleVideos.length) return;
+    currentVideoIdx = ((idx % visibleVideos.length) + visibleVideos.length) % visibleVideos.length;
+    const rel = visibleVideos[currentVideoIdx];
+
+    document.querySelectorAll('#videoList .file-item').forEach(el =>
+      el.classList.toggle('active', parseInt(el.dataset.index) === ALL_VIDEOS.indexOf(rel))
+    );
+    const active = document.querySelector('#videoList .file-item.active');
+    if (active) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+    document.getElementById('videoEmpty').style.display    = 'none';
+    player.style.display                                   = 'block';
+    document.getElementById('videoMeta').style.display     = 'flex';
+    document.getElementById('videoControls').style.display = 'flex';
+
+    player.src = '/api/v1/stream/video/' + rel.split('/').map(encodeURIComponent).join('/');
+    player.load();
+    player.play().catch(() => {});
+
+    const stem = rel.split('/').pop().replace(/\.[^.]+$/, '');
+    const ext  = rel.split('.').pop().toUpperCase();
+    setNowPlaying('En lecture', stem);
+    document.getElementById('vMetaName').innerHTML = '<strong>' + stem + '</strong>';
+    document.getElementById('vMetaType').innerHTML = 'Format : <strong>' + ext + '</strong>';
+    document.getElementById('vMetaSize').innerHTML = 'Taille : <strong>…</strong>';
+    document.getElementById('vPos').innerHTML = '<strong>' + (currentVideoIdx + 1) + '</strong> / ' + visibleVideos.length;
+
+    fetch('/api/v1/info/video/' + rel.split('/').map(encodeURIComponent).join('/'))
+      .then(r => r.json())
+      .then(d => { document.getElementById('vMetaSize').innerHTML = 'Taille : <strong>' + d.size + '</strong>'; });
+  }
+
+  function playPrev() { playIndex(currentVideoIdx <= 0 ? visibleVideos.length - 1 : currentVideoIdx - 1); }
+  function playNext() { playIndex(currentVideoIdx >= visibleVideos.length - 1 ? 0 : currentVideoIdx + 1); }
+  player.addEventListener('ended', () => { if (document.getElementById('autoplayCheck').checked) playNext(); });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  PHOTO VIEWER
+  // ══════════════════════════════════════════════════════════════════════════
+  const ALL_PHOTOS = [
+    {% for p, rel in photos %}"{{ rel }}"{% if not loop.last %},{% endif %}{% endfor %}
+  ];
+  let visiblePhotos   = [...ALL_PHOTOS];
+  let currentPhotoIdx = -1;
+  let slideshowTimer  = null;
+  let isZoomed        = false;
+
+  function showPhoto(idx) {
+    if (!visiblePhotos.length) return;
+    currentPhotoIdx = ((idx % visiblePhotos.length) + visiblePhotos.length) % visiblePhotos.length;
+    const rel = visiblePhotos[currentPhotoIdx];
+
+    document.querySelectorAll('#photoList .file-item').forEach(el =>
+      el.classList.toggle('active', parseInt(el.dataset.index) === ALL_PHOTOS.indexOf(rel))
+    );
+    const active = document.querySelector('#photoList .file-item.active');
+    if (active) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+    document.getElementById('photoEmpty').style.display    = 'none';
+    document.getElementById('photoViewer').style.display   = 'block';
+    document.getElementById('photoMeta').style.display     = 'flex';
+    document.getElementById('photoControls').style.display = 'flex';
+
+    const img = document.getElementById('photoImg');
+    img.classList.add('fading');
+    setTimeout(() => {
+      img.src = '/api/v1/stream/photo/' + rel.split('/').map(encodeURIComponent).join('/');
+      img.onload = () => img.classList.remove('fading');
+    }, 180);
+
+    isZoomed = false;
+    document.getElementById('photoFrame').classList.remove('zoomed');
+    Object.assign(img.style, { maxHeight: '70vh', objectFit: 'contain', width: '100%', maxWidth: '' });
+
+    const stem = rel.split('/').pop().replace(/\.[^.]+$/, '');
+    const ext  = rel.split('.').pop().toUpperCase();
+    setNowPlaying('Photo', stem);
+    document.getElementById('pMetaName').innerHTML = '<strong>' + stem + '</strong>';
+    document.getElementById('pMetaType').innerHTML = 'Format : <strong>' + ext + '</strong>';
+    document.getElementById('pMetaSize').innerHTML = 'Taille : <strong>…</strong>';
+    document.getElementById('pPos').innerHTML = '<strong>' + (currentPhotoIdx + 1) + '</strong> / ' + visiblePhotos.length;
+
+    fetch('/api/v1/info/photo/' + rel.split('/').map(encodeURIComponent).join('/'))
+      .then(r => r.json())
+      .then(d => { document.getElementById('pMetaSize').innerHTML = 'Taille : <strong>' + d.size + '</strong>'; });
+  }
+
+  function photoPrev() { showPhoto(currentPhotoIdx <= 0 ? visiblePhotos.length - 1 : currentPhotoIdx - 1); }
+  function photoNext() { showPhoto(currentPhotoIdx >= visiblePhotos.length - 1 ? 0 : currentPhotoIdx + 1); }
+
+  function toggleZoom() {
+    isZoomed = !isZoomed;
+    const img   = document.getElementById('photoImg');
+    const frame = document.getElementById('photoFrame');
+    frame.classList.toggle('zoomed', isZoomed);
+    if (isZoomed) {
+      Object.assign(img.style, { maxHeight: 'none', objectFit: 'contain', width: 'auto', maxWidth: '100%' });
+    } else {
+      Object.assign(img.style, { maxHeight: '70vh', objectFit: 'contain', width: '100%', maxWidth: '' });
+    }
+  }
+
+  function toggleSlideshow() {
+    if (slideshowTimer) {
+      clearInterval(slideshowTimer); slideshowTimer = null;
+      document.getElementById('slideshowBtn').textContent = '▶ Diaporama';
+      document.getElementById('slideshowBtn').classList.remove('active-btn');
+    } else {
+      if (currentPhotoIdx < 0) showPhoto(0);
+      const speed = parseInt(document.getElementById('speedSelect').value);
+      slideshowTimer = setInterval(() => {
+        if (document.getElementById('photoAutoNext').checked || currentPhotoIdx < visiblePhotos.length - 1) {
+          photoNext();
+        } else {
+          toggleSlideshow();
+        }
+      }, speed);
+      document.getElementById('slideshowBtn').textContent = '⏹ Stop';
+      document.getElementById('slideshowBtn').classList.add('active-btn');
+    }
+  }
+
+  function updateSlideshowSpeed() {
+    if (slideshowTimer) { toggleSlideshow(); toggleSlideshow(); }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  SHARED
+  // ══════════════════════════════════════════════════════════════════════════
+  function setNowPlaying(label, name) {
+    document.getElementById('nowPlayingLabel').textContent = label;
+    document.getElementById('nowPlayingName').textContent  = name;
+  }
+
+  function filterFiles() {
+    const q = document.getElementById('search').value.toLowerCase();
+    if (currentMode === 'video') {
+      visibleVideos = ALL_VIDEOS.filter(n => n.toLowerCase().includes(q));
+      document.querySelectorAll('#videoList .file-item').forEach(el => {
+        el.style.display = el.dataset.name.includes(q) ? '' : 'none';
+      });
+    } else {
+      visiblePhotos = ALL_PHOTOS.filter(n => n.toLowerCase().includes(q));
+      document.querySelectorAll('#photoList .file-item').forEach(el => {
+        el.style.display = el.dataset.name.includes(q) ? '' : 'none';
+      });
+    }
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('autoplayCheck').checked = DEFAULT_AUTOPLAY;
+    document.getElementById('photoAutoNext').checked = DEFAULT_AUTOPLAY;
+    const sel = document.getElementById('speedSelect');
+    [...sel.options].forEach(o => { if (parseInt(o.value) === DEFAULT_SLIDE_SPEED) o.selected = true; });
+  });
+
+  // ── Keyboard shortcuts ────────────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (currentMode === 'video') {
+      if (e.key === 'ArrowLeft'  || e.key === 'p') { e.preventDefault(); playPrev(); }
+      if (e.key === 'ArrowRight' || e.key === 'n') { e.preventDefault(); playNext(); }
+    } else {
+      if (e.key === 'ArrowLeft'  || e.key === 'p') { e.preventDefault(); photoPrev(); }
+      if (e.key === 'ArrowRight' || e.key === 'n') { e.preventDefault(); photoNext(); }
+      if (e.key === ' ')                            { e.preventDefault(); toggleSlideshow(); }
+    }
+  });
+</script>
+</body>
+</html>
