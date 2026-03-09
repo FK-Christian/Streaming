@@ -20,6 +20,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 ║  GET   /api/v1/stream/photo/<path>  Servir image         ║
 ║  GET   /api/v1/info/video/<path>    Métadonnées vidéo    ║
 ║  GET   /api/v1/info/photo/<path>    Métadonnées photo    ║
+║  POST  /api/v1/upload/video         Upload vidéo         ║
+║  POST  /api/v1/upload/photo         Upload photo         ║
 ╚══════════════════════════════════════════════════════════╝
 """
 import secrets
@@ -28,7 +30,8 @@ from flask import Flask, render_template
 
 from core.config   import (HOST, PORT, SESSION_MIN, VIDEO_DIR,
                             SITE_TITLE, SLIDE_SPEED, AUTOPLAY,
-                            TLS_ACTIVE, TLS_CERT, TLS_KEY)
+                            TLS_ACTIVE, TLS_CERT, TLS_KEY,
+                            UPLOAD_VIDEO_DIR, UPLOAD_PHOTO_DIR)
 from core.security import require_auth
 from core.files    import get_videos, get_photos, get_local_ip
 from api           import register_blueprints
@@ -107,6 +110,8 @@ if __name__ == "__main__":
         print(f"  ⚠   TLS      : désactivé (HTTP non chiffré)")
 
     print(f"  📁  Dossier  : {VIDEO_DIR}")
+    print(f"  📤  Upload V : {UPLOAD_VIDEO_DIR}")
+    print(f"  📤  Upload P : {UPLOAD_PHOTO_DIR}")
     print(f"  🌐  Local    : {protocol}://localhost:{PORT}")
     print(f"  📱  LAN      : {protocol}://{local_ip}:{PORT}")
     print(f"  ⏱   Session  : {'infinie' if SESSION_MIN == 0 else f'{SESSION_MIN} min'}")
@@ -119,7 +124,9 @@ if __name__ == "__main__":
     print(f"  ├─ GET   /api/v1/stream/video/<path>")
     print(f"  ├─ GET   /api/v1/stream/photo/<path>")
     print(f"  ├─ GET   /api/v1/info/video/<path>")
-    print(f"  └─ GET   /api/v1/info/photo/<path>")
+    print(f"  ├─ GET   /api/v1/info/photo/<path>")
+    print(f"  ├─ POST  /api/v1/upload/video")
+    print(f"  └─ POST  /api/v1/upload/photo")
     print(f"{'═' * 56}\n")
 
     # ── Scan initial ────────────────────────────────────────────────

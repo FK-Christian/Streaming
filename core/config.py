@@ -12,9 +12,11 @@ cfg = configparser.ConfigParser()
 cfg.read_dict({
     "serveur":   {"host": "0.0.0.0", "port": "8888", "session_minutes": "0"},
     "contenu":   {
-        "repertoire":        ".",
-        "extensions_video":  ".mp4, .mkv, .avi, .mov, .webm, .m4v, .flv, .ts, .m2ts",
-        "extensions_image":  ".jpg, .jpeg, .png, .gif, .webp, .bmp, .tiff, .tif, .avif",
+        "repertoire":           ".",
+        "extensions_video":     ".mp4, .mkv, .avi, .mov, .webm, .m4v, .flv, .ts, .m2ts",
+        "extensions_image":     ".jpg, .jpeg, .png, .gif, .webp, .bmp, .tiff, .tif, .avif",
+        "dossier_upload_video": "uploads/videos",
+        "dossier_upload_photo": "uploads/photos",
     },
     "securite":  {"code_acces": "1234", "max_tentatives": "5", "duree_blocage": "30"},
     "interface": {"titre": "StreamLocal", "diaporama_vitesse": "4", "autoplay": "true"},
@@ -42,6 +44,20 @@ else:
 
 VIDEO_EXTS = {e.strip() for e in cfg["contenu"]["extensions_video"].split(",")}
 IMAGE_EXTS = {e.strip() for e in cfg["contenu"]["extensions_image"].split(",")}
+
+
+def _resolve_upload_dir(raw: str) -> Path:
+    p = Path(raw).expanduser()
+    if not p.is_absolute():
+        p = (SCRIPT_DIR / p).resolve()
+    else:
+        p = p.resolve()
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+UPLOAD_VIDEO_DIR = _resolve_upload_dir(cfg["contenu"]["dossier_upload_video"])
+UPLOAD_PHOTO_DIR = _resolve_upload_dir(cfg["contenu"]["dossier_upload_photo"])
 
 # ── Sécurité ──────────────────────────────────────────────────────────────────
 ACCESS_CODE  = cfg["securite"]["code_acces"]

@@ -527,6 +527,136 @@
     letter-spacing: .06em;
   }
   .ctrl-pos strong { color: var(--text); }
+
+  /* ═══════════════════════════════
+     UPLOAD MODAL
+  ═══════════════════════════════ */
+  .upload-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: border-color .12s, color .12s;
+  }
+  .upload-btn:hover { color: var(--text); border-color: var(--border-hi); }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,.75);
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--card2);
+    border: 1px solid var(--border-hi);
+    border-radius: 3px;
+    width: 480px;
+    max-width: 95vw;
+    box-shadow: 0 24px 64px rgba(0,0,0,.8);
+    animation: fadeIn .15s ease;
+  }
+
+  .modal-header {
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 10px; color: var(--amber);
+    letter-spacing: .14em; text-transform: uppercase;
+  }
+  .modal-close {
+    background: none; border: none; color: var(--muted);
+    font-size: 16px; cursor: pointer; line-height: 1;
+    padding: 0 2px;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+
+  .upload-type-tabs {
+    display: grid; grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .upload-type-tab {
+    padding: 8px 0; text-align: center; cursor: pointer;
+    font-family: var(--mono); font-size: 9px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted);
+    transition: background .1s, color .1s;
+    user-select: none;
+  }
+  .upload-type-tab.active { background: var(--amber-dim); color: var(--amber); }
+  .upload-type-tab:not(.active):hover { background: var(--card); color: var(--text-dim); }
+
+  .drop-zone {
+    border: 1.5px dashed var(--border-hi);
+    border-radius: 2px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .12s, background .12s;
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    line-height: 1.8;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--amber);
+    background: var(--amber-glow);
+    color: var(--text-dim);
+  }
+  .drop-zone .dz-icon { font-size: 28px; display: block; margin-bottom: 8px; opacity: .5; }
+  .drop-zone input[type="file"] { display: none; }
+
+  .upload-file-info {
+    font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 2px; padding: 8px 12px; display: none;
+  }
+  .upload-file-info.visible { display: block; }
+
+  .progress-wrap {
+    height: 4px; background: var(--border); border-radius: 2px;
+    overflow: hidden; display: none;
+  }
+  .progress-wrap.visible { display: block; }
+  .progress-bar {
+    height: 100%; width: 0;
+    background: var(--amber);
+    transition: width .15s linear;
+  }
+
+  .upload-status {
+    font-family: var(--mono); font-size: 10px;
+    min-height: 18px; color: var(--text-dim);
+  }
+  .upload-status.ok  { color: var(--green); }
+  .upload-status.err { color: var(--red); }
+
+  .modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  .modal-btn {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text-dim); border-radius: 2px;
+    font-family: var(--mono); font-size: 9px; letter-spacing: .1em;
+    text-transform: uppercase; padding: 7px 14px; cursor: pointer;
+    transition: border-color .12s, color .12s;
+  }
+  .modal-btn:hover { color: var(--text); border-color: var(--border-hi); }
+  .modal-btn.primary {
+    background: var(--amber-dim); border-color: rgba(232,163,0,.4);
+    color: var(--amber);
+  }
+  .modal-btn.primary:hover { background: rgba(232,163,0,.18); }
+  .modal-btn:disabled { opacity: .4; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -638,8 +768,12 @@
             <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/stream/photo/&lt;path&gt;</span><span class="route-desc">Servir image</span></div>
             <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/info/video/&lt;path&gt;</span><span class="route-desc">Infos fichier</span></div>
             <div class="api-route"><span class="method get">GET</span><span class="route-path">/api/v1/info/photo/&lt;path&gt;</span><span class="route-desc">Infos photo</span></div>
+            <div class="api-route"><span class="method post">POST</span><span class="route-path">/api/v1/upload/video</span><span class="route-desc">Upload vidéo</span></div>
+            <div class="api-route"><span class="method post">POST</span><span class="route-path">/api/v1/upload/photo</span><span class="route-desc">Upload photo</span></div>
           </div>
         </div>
+
+        <button class="upload-btn" onclick="openUploadModal()">⬆ Upload</button>
 
         <div class="chip chip-tls">
           <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
@@ -729,6 +863,42 @@
     </div>
 
   </main>
+</div>
+
+<!-- ══════════════════════════════
+     UPLOAD MODAL
+══════════════════════════════ -->
+<div class="modal-overlay" id="uploadOverlay" onclick="closeUploadModalOnBg(event)">
+  <div class="modal">
+    <div class="modal-header">
+      ⬆ Upload fichier
+      <button class="modal-close" onclick="closeUploadModal()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="upload-type-tabs">
+        <div class="upload-type-tab active" id="tabUpVideo" onclick="setUploadType('video')">▶ Vidéo</div>
+        <div class="upload-type-tab"        id="tabUpPhoto" onclick="setUploadType('photo')">◻ Photo</div>
+      </div>
+
+      <div class="drop-zone" id="dropZone"
+           onclick="document.getElementById('fileInput').click()"
+           ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <span class="dz-icon" id="dzIcon">⬆</span>
+        <span id="dzText">Glissez un fichier ici<br>ou cliquez pour parcourir</span>
+        <input type="file" id="fileInput" onchange="onFileSelected(event)">
+      </div>
+
+      <div class="upload-file-info" id="fileInfo"></div>
+      <div class="progress-wrap"   id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="upload-status"   id="uploadStatus"></div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn"         onclick="closeUploadModal()">Annuler</button>
+      <button class="modal-btn primary" id="uploadSubmitBtn" onclick="submitUpload()" disabled>Envoyer</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -929,6 +1099,146 @@
     const sel = document.getElementById('speedSelect');
     [...sel.options].forEach(o => { if (parseInt(o.value) === DEFAULT_SLIDE_SPEED) o.selected = true; });
   });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  UPLOAD MODAL
+  // ══════════════════════════════════════════════════════════════════════════
+  const VIDEO_EXTS_JS = new Set(['.mp4','.mkv','.avi','.mov','.webm','.m4v','.flv','.ts','.m2ts']);
+  const IMAGE_EXTS_JS = new Set(['.jpg','.jpeg','.png','.gif','.webp','.bmp','.tiff','.tif','.avif']);
+
+  let uploadType = 'video';   // 'video' | 'photo'
+  let selectedFile = null;
+
+  function openUploadModal() {
+    resetUploadModal();
+    document.getElementById('uploadOverlay').classList.add('open');
+  }
+  function closeUploadModal() {
+    document.getElementById('uploadOverlay').classList.remove('open');
+  }
+  function closeUploadModalOnBg(e) {
+    if (e.target === document.getElementById('uploadOverlay')) closeUploadModal();
+  }
+
+  function setUploadType(type) {
+    uploadType = type;
+    document.getElementById('tabUpVideo').classList.toggle('active', type === 'video');
+    document.getElementById('tabUpPhoto').classList.toggle('active', type === 'photo');
+    document.getElementById('dzIcon').textContent = type === 'video' ? '▶' : '◻';
+    document.getElementById('fileInput').value = '';
+    selectedFile = null;
+    document.getElementById('fileInfo').classList.remove('visible');
+    document.getElementById('progressWrap').classList.remove('visible');
+    document.getElementById('uploadStatus').textContent = '';
+    document.getElementById('uploadStatus').className = 'upload-status';
+    document.getElementById('uploadSubmitBtn').disabled = true;
+  }
+
+  function resetUploadModal() {
+    setUploadType('video');
+  }
+
+  function _ext(filename) {
+    const i = filename.lastIndexOf('.');
+    return i >= 0 ? filename.slice(i).toLowerCase() : '';
+  }
+
+  function _humanSize(bytes) {
+    if (bytes < 1024) return bytes + ' o';
+    if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' Ko';
+    if (bytes < 1073741824) return (bytes/1048576).toFixed(1) + ' Mo';
+    return (bytes/1073741824).toFixed(2) + ' Go';
+  }
+
+  function _applyFile(file) {
+    const ext = _ext(file.name);
+    const validExts = uploadType === 'video' ? VIDEO_EXTS_JS : IMAGE_EXTS_JS;
+    const info = document.getElementById('fileInfo');
+    const status = document.getElementById('uploadStatus');
+
+    if (!validExts.has(ext)) {
+      info.textContent = file.name;
+      info.classList.add('visible');
+      status.textContent = `Extension non autorisée : ${ext}`;
+      status.className = 'upload-status err';
+      document.getElementById('uploadSubmitBtn').disabled = true;
+      selectedFile = null;
+      return;
+    }
+    selectedFile = file;
+    info.textContent = `${file.name}  ·  ${_humanSize(file.size)}`;
+    info.classList.add('visible');
+    status.textContent = '';
+    status.className = 'upload-status';
+    document.getElementById('uploadSubmitBtn').disabled = false;
+  }
+
+  function onFileSelected(e) {
+    if (e.target.files.length) _applyFile(e.target.files[0]);
+  }
+
+  function onDragOver(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.add('drag-over');
+  }
+  function onDragLeave() {
+    document.getElementById('dropZone').classList.remove('drag-over');
+  }
+  function onDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.remove('drag-over');
+    if (e.dataTransfer.files.length) _applyFile(e.dataTransfer.files[0]);
+  }
+
+  function submitUpload() {
+    if (!selectedFile) return;
+    const endpoint = uploadType === 'video' ? '/api/v1/upload/video' : '/api/v1/upload/photo';
+    const form = new FormData();
+    form.append('file', selectedFile);
+
+    const btn      = document.getElementById('uploadSubmitBtn');
+    const progress = document.getElementById('progressWrap');
+    const bar      = document.getElementById('progressBar');
+    const status   = document.getElementById('uploadStatus');
+
+    btn.disabled = true;
+    progress.classList.add('visible');
+    bar.style.width = '0%';
+    status.textContent = 'Envoi en cours…';
+    status.className = 'upload-status';
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', endpoint);
+
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) bar.style.width = (e.loaded / e.total * 100) + '%';
+    };
+
+    xhr.onload = () => {
+      bar.style.width = '100%';
+      if (xhr.status === 200) {
+        const d = JSON.parse(xhr.responseText);
+        status.textContent = `✓ Fichier enregistré : ${d.filename}  →  ${d.dest}`;
+        status.className = 'upload-status ok';
+        document.getElementById('fileInput').value = '';
+        selectedFile = null;
+      } else {
+        let msg = 'Erreur serveur';
+        try { msg = JSON.parse(xhr.responseText).error || msg; } catch {}
+        status.textContent = `✗ ${msg}`;
+        status.className = 'upload-status err';
+        btn.disabled = false;
+      }
+    };
+
+    xhr.onerror = () => {
+      status.textContent = '✗ Erreur réseau';
+      status.className = 'upload-status err';
+      btn.disabled = false;
+    };
+
+    xhr.send(form);
+  }
 
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
   document.addEventListener('keydown', e => {
